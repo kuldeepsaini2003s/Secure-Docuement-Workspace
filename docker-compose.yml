@@ -1,0 +1,45 @@
+services:
+  mongo:
+    image: mongo:7
+    restart: unless-stopped
+    volumes:
+      - mongo-data:/data/db
+
+  server:
+    build: ./server
+    restart: unless-stopped
+    depends_on:
+      - mongo
+    environment:
+      PORT: "4000"
+      MONGODB_URI: mongodb://mongo:27017/secure_docs
+      AUTH_JWT_SECRET: dev-only-insecure-change-me
+      SESSION_TTL_HOURS: "12"
+      STORAGE_DIR: ./storage
+      MAX_UPLOAD_BYTES: "5242880"
+      TRASH_RETENTION_DAYS: "7"
+      FRONTEND_ORIGIN: http://localhost:5173
+    volumes:
+      - storage-data:/app/storage
+
+  seed:
+    build: ./server
+    depends_on:
+      - mongo
+    environment:
+      MONGODB_URI: mongodb://mongo:27017/secure_docs
+      AUTH_JWT_SECRET: dev-only-insecure-change-me
+    command: ["npm", "run", "seed"]
+    restart: "no"
+
+  client:
+    build: ./client
+    restart: unless-stopped
+    depends_on:
+      - server
+    ports:
+      - "5173:80"
+
+volumes:
+  mongo-data:
+  storage-data:
